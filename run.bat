@@ -1,0 +1,3 @@
+@echo off
+echo Starting Miyori CyberTerminal...
+npm start
