@@ -1,6 +1,7 @@
 # Miyori CyberTerminal Client
 
-A cyberpunk-themed Electron terminal client for the Miyori AI assistant.
+A vibecoded slop Electron terminal client for the Miyori AI project.
+No human has ever looked at a single line of this code. Abandon all hope ye who enter here.
 
 ## Features
 
