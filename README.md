@@ -72,4 +72,4 @@ This creates optimized files in the `dist/` directory.
 
 - **Connection Issues**: Ensure Miyori server is running and accessible
 - **Build Errors**: Run `npm install` to ensure all dependencies are installed
-- **Port Issues**: Check `config.json` for correct server port (default: 8069)
+- **Port Issues**: Check `config.json` for correct server port (default: 8000)

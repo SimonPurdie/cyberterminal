@@ -14,7 +14,7 @@ class MiyoriClient {
   loadConfig() {
     try {
       // Load config from the project root
-      const configPath = path.join(__dirname, '../../../..', 'config.json');
+      const configPath = path.join(__dirname, 'config.json');
       const configData = fs.readFileSync(configPath, 'utf8');
       const config = JSON.parse(configData);
 
@@ -23,7 +23,7 @@ class MiyoriClient {
     } catch (error) {
       console.error('Failed to load config:', error);
       // Fallback to default
-      this.baseUrl = 'http://127.0.0.1:8069';
+      this.baseUrl = 'http://127.0.0.1:8000';
     }
   }
 
