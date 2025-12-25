@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 
 function createWindow() {
@@ -40,11 +40,20 @@ function createWindow() {
 
   // Handle window closed
   mainWindow.on('closed', () => {
-    mainWindow = null;
+    // Window cleanup handled automatically by Electron
   });
 
   return mainWindow;
 }
+
+// IPC handler for window movement
+ipcMain.handle('move-window', (event, deltaX, deltaY) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    const [currentX, currentY] = win.getPosition();
+    win.setPosition(currentX + deltaX, currentY + deltaY);
+  }
+});
 
 // This method will be called when Electron has finished initialization
 app.whenReady().then(() => {

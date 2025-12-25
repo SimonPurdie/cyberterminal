@@ -13,8 +13,8 @@ class MiyoriClient {
 
   loadConfig() {
     try {
-      // Load config from the project root
-      const configPath = path.join(__dirname, 'config.json');
+      // Load config from the project root (go up one directory from src/)
+      const configPath = path.join(__dirname, '..', 'config.json');
       const configData = fs.readFileSync(configPath, 'utf8');
       const config = JSON.parse(configData);
 

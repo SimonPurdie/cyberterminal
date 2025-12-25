@@ -185,6 +185,16 @@
   animation: glow 2s ease-in-out infinite;
 }
 
+@keyframes input-reject {
+  0% { background-color: rgba(255, 0, 0, 0.1); border: 1px solid #ff0000; box-shadow: 0 0 8px rgba(255, 0, 0, 0.3); }
+  50% { background-color: rgba(255, 0, 0, 0.2); border: 1px solid #ff4444; box-shadow: 0 0 16px rgba(255, 0, 0, 0.5); }
+  100% { background-color: transparent; border: none; box-shadow: none; }
+}
+
+.input-field.reject {
+  animation: input-reject 0.5s ease-out;
+}
+
 /* Scrollbar styling */
 .output-area::-webkit-scrollbar {
   width: 8px;

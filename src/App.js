@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import MiyoriClient from './MiyoriClient';
+const { ipcRenderer } = window.require ? window.require('electron') : null;
 
 function App() {
   const [client] = useState(() => new MiyoriClient());
@@ -11,9 +12,13 @@ function App() {
     { type: 'system', content: 'Initializing connection...' },
     { type: 'system', content: '' }
   ]);
-  const [isInputEnabled, setIsInputEnabled] = useState(false);
+  const [isInputEnabled, setIsInputEnabled] = useState(true); // Enable input by default
   const outputRef = useRef(null);
   const inputRef = useRef(null);
+  const headerRef = useRef(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [inputReject, setInputReject] = useState(false);
 
   // Initialize connection on mount
   useEffect(() => {
@@ -41,6 +46,54 @@ function App() {
       inputRef.current.focus();
     }
   }, [isInputEnabled]);
+
+  // Window dragging functionality
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || !ipcRenderer) return;
+
+    const handleMouseDown = (e) => {
+      // Only allow dragging from the header area, not from interactive elements
+      if (e.target.closest('.status-indicator, button')) return;
+
+      setIsDragging(true);
+      setDragStart({
+        x: e.clientX,
+        y: e.clientY
+      });
+
+      // Prevent text selection during drag
+      e.preventDefault();
+    };
+
+    const handleMouseMove = (e) => {
+      if (!isDragging) return;
+
+      const deltaX = e.clientX - dragStart.x;
+      const deltaY = e.clientY - dragStart.y;
+
+      if (Math.abs(deltaX) > 5 || Math.abs(deltaY) > 5) {
+        // Only start moving if we've moved more than a few pixels (prevents accidental drags)
+        ipcRenderer.invoke('move-window', deltaX, deltaY);
+      }
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    // Add event listeners
+    header.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+
+    // Cleanup
+    return () => {
+      header.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDragging, dragStart, ipcRenderer]);
 
   const checkServerStatus = async () => {
     try {
@@ -73,11 +126,11 @@ function App() {
         addOutputLine('system', '[SYSTEM READY]');
         break;
       case 'processing':
-        setIsInputEnabled(false);
+        setIsInputEnabled(true); // Allow typing, but reject on submit
         addOutputLine('system', '[PROCESSING QUERY]');
         break;
       case 'speaking':
-        setIsInputEnabled(true); // Allow interrupts
+        setIsInputEnabled(true); // Allow typing, but reject on submit
         addOutputLine('system', '[AUDIO OUTPUT ACTIVE]');
         break;
       default:
@@ -106,6 +159,24 @@ function App() {
 
     const input = currentInput.trim();
     if (!input) return;
+
+    // Check if server is in IDLE state
+    if (serverState !== 'idle') {
+      // Trigger red flash animation
+      setInputReject(true);
+      setTimeout(() => setInputReject(false), 500);
+
+      // Show cyberpunk-style rejection message
+      const stateMessages = {
+        'processing': 'NEURAL PROCESSOR OCCUPIED - COMMAND REJECTED',
+        'speaking': 'AUDIO SYNTHESIS ACTIVE - INTERRUPT DENIED',
+        'disconnected': 'SERVER LINK DOWN - CONNECTION FAILED'
+      };
+
+      const reason = stateMessages[serverState] || `SYSTEM STATE: ${serverState.toUpperCase()} - INPUT BLOCKED`;
+      addOutputLine('error', `[ACCESS DENIED] ${reason}`);
+      return;
+    }
 
     // Add user input to output
     addOutputLine('prompt', `> ${input}`);
@@ -145,7 +216,7 @@ function App() {
 
   return (
     <div className="terminal">
-      <div className="header">
+      <div className="header" ref={headerRef}>
         <div className="title glow">MIYORI CYBERTERMINAL</div>
         <div className="status-indicator">
           <span>STATUS: {serverState.toUpperCase()}</span>
@@ -172,7 +243,7 @@ function App() {
           <input
             ref={inputRef}
             type="text"
-            className="input-field"
+            className={`input-field ${inputReject ? 'reject' : ''}`}
             value={currentInput}
             onChange={handleInputChange}
             onKeyPress={handleKeyPress}
